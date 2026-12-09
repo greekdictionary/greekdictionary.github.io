@@ -34,7 +34,7 @@ jobs:
           SRC=$(dirname "$(find /tmp/site -name index.html | head -1)")
           mkdir -p _site && cp -r "$SRC/." _site/
           for f in index.html app.js app.css CREDITS.txt; do [ -f "src/$f" ] && cp "src/$f" _site/ || true; done
-          node src/build.js _site
+          if [ -f src/lexicon-ar.txt ]; then node src/build.js _site; else echo "lexicon.js from the zip is used as it is"; fi
           grep -o "<h1>[^<]*" _site/index.html
           mkdir -p /tmp/pkg/GreekDictionaryApp && cp -r _site/. /tmp/pkg/GreekDictionaryApp/
           (cd /tmp/pkg && zip -qr -9 "$GITHUB_WORKSPACE/GreekDictionary-IIS-latest.zip" GreekDictionaryApp)
