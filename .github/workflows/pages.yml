@@ -1,14 +1,16 @@
 name: Publish website
 
-# Publishes GreekDictionary-IIS.zip as the website https://greekdictionary.github.io/
+# Builds the site from GreekDictionary-IIS.zip plus the files in src/,
+# publishes it at https://greekdictionary.github.io/ and saves the finished zip
+# as the release "site-latest" (used by the Android app build).
 on:
   push:
     branches: [ main ]
-    paths: [ 'GreekDictionary-IIS.zip' ]
+    paths: [ 'GreekDictionary-IIS.zip', 'src/**', '.github/workflows/pages.yml' ]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -25,15 +27,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unpack the site
+      - name: Build the site
         run: |
           set -e
-          [ -f GreekDictionary-IIS.zip ] || { echo "::error::Upload GreekDictionary-IIS.zip first"; exit 1; }
           unzip -q GreekDictionary-IIS.zip -d /tmp/site
           SRC=$(dirname "$(find /tmp/site -name index.html | head -1)")
           mkdir -p _site && cp -r "$SRC/." _site/
+          for f in index.html app.js app.css CREDITS.txt; do [ -f "src/$f" ] && cp "src/$f" _site/ || true; done
+          node src/build.js _site
+          grep -o "<h1>[^<]*" _site/index.html
+          mkdir -p /tmp/pkg/GreekDictionaryApp && cp -r _site/. /tmp/pkg/GreekDictionaryApp/
+          (cd /tmp/pkg && zip -qr -9 "$GITHUB_WORKSPACE/GreekDictionary-IIS-latest.zip" GreekDictionaryApp)
           rm -f _site/web.config
-          ls -la _site
+          ls -la _site GreekDictionary-IIS-latest.zip
+
+      - name: Save the finished zip (release site-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp GreekDictionary-IIS-latest.zip /tmp/GreekDictionary-IIS.zip
+          gh release delete site-latest --yes --cleanup-tag || true
+          gh release create site-latest /tmp/GreekDictionary-IIS.zip --title "Latest website files (IIS zip)" --notes "Same files as https://greekdictionary.github.io/ - unzip into an IIS site folder."
 
       - uses: actions/configure-pages@v5
 
