@@ -1,0 +1,11 @@
+Greek Dictionary (Greek - English - Arabic)
+
+Bible Lexicon data: TBESG - Translators Brief lexicon of Extended Strongs for Greek,
+STEPBible.org / Tyndale House, Cambridge - CC BY 4.0
+Source: https://STEPBible.github.io/STEPBible-Data
+Changes: reformatted into lexicon.js for this site (HTML tags simplified). Arabic meanings added:
+from Fr. Andreas El-Makary dictionary where the word matches, otherwise a machine translation
+of the short English meaning (1,359 words, marked «ترجمة آلية»).
+
+Fonts (SIL Open Font License 1.1): Gentium Book Plus (SIL International),
+Noto Naskh Arabic (Google), Inter (Rasmus Andersson).
