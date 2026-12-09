@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16233f">
+<meta name="color-scheme" content="light only">
+<title>قاموس الأب أندرياس المقاري · Fr. Andreas Dictionary</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">Λ</div>
+      <div class="brand-text">
+        <h1>قاموس الأب أندرياس المقاري</h1>
+        <p class="gr-sub" lang="el">Λεξικὸν τῆς Ἑλληνικῆς Γλώσσης</p>
+        <p class="en-sub" lang="en">Greek · English · Arabic Dictionary</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="searchbar" id="searchbar">
+  <div class="wrap">
+    <div class="modes" role="tablist">
+      <button class="on" data-mode="dict" type="button"><span class="ar-l">قاموس الأب أندرياس المقاري</span><small>Fr. Andreas Dictionary</small></button>
+      <button data-mode="lex" type="button" id="lexMode" disabled><span class="ar-l">المعجم الكتابي</span><small>Bible Lexicon · Strong's</small></button>
+    </div>
+    <div class="search-box">
+      <svg class="ico-search" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" dir="auto" autocomplete="off" spellcheck="false"
+             placeholder="ابحث باليونانية أو الإنجليزية أو العربية… · Search">
+      <button id="clear" class="icon-btn" type="button" title="مسح · Clear" aria-label="Clear" hidden>
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <button id="kbdToggle" class="kbd-btn" type="button" aria-pressed="false" title="لوحة المفاتيح اليونانية · Greek keyboard">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M7 14h10"/></svg>
+        <span lang="el">ἀβγ</span>
+      </button>
+    </div>
+
+    <div id="kbd" class="kbd" hidden lang="el"></div>
+
+    <div class="tools">
+      <div class="seg" role="tablist" aria-label="Search in">
+        <button class="on" data-scope="all">الكل</button>
+        <button data-scope="gr" lang="el">Ελληνικά</button>
+        <button data-scope="en" lang="en">English</button>
+        <button data-scope="ar">العربية</button>
+        <button data-scope="st" lang="en" hidden>Strong's</button>
+      </div>
+      <label class="switch" title="تجاهل علامات التشكيل والنبرات · Ignore accents">
+        <input type="checkbox" id="loose" checked>
+        <span class="track"><span class="thumb"></span></span>
+        <span class="switch-label">تجاهل النبرات</span>
+      </label>
+    </div>
+    <div class="alpha" id="alpha" lang="el" aria-label="Browse by letter"></div>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="status" id="status" aria-live="polite"></div>
+  <div id="results" class="results"></div>
+  <div class="more-wrap"><button id="more" class="more" hidden>عرض المزيد · Show more</button></div>
+</main>
+
+<footer class="foot wrap">
+  <span id="total"></span>
+  <p class="credit">Bible Lexicon: <a href="https://STEPBible.github.io/STEPBible-Data" target="_blank" rel="noopener">STEPBible.org TBESG</a>
+  (Abbott-Smith), Tyndale House, CC BY 4.0 — reformatted for this site.</p>
+</footer>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true">
+    <div class="sheet-bar">
+      <span class="sheet-title">المعجم الكتابي<small>Bible Lexicon</small></span>
+      <button class="sheet-close icon-btn" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="words.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
