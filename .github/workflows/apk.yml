@@ -334,6 +334,7 @@ jobs:
           mkdir -p out
           cp /tmp/app/app/build/outputs/apk/release/app-release.apk "out/FrAndreas-GreekDictionary-v${VERSION}.apk"
           cp site.zip out/GreekDictionary-IIS.zip
+          curl -fsSL -o out/GreekDictionary-HTML.zip "https://github.com/greekdictionary/greekdictionary.github.io/releases/download/site-latest/GreekDictionary-HTML.zip" || echo "no HTML package yet"
           ls -la out
 
       - name: Publish release
@@ -346,9 +347,11 @@ jobs:
             تطبيق «Greek Dictionary» لأندرويد – يعمل بدون إنترنت.
             حمّل ملف FrAndreas-GreekDictionary-v${{ env.VERSION }}.apk وثبّته.
             GreekDictionary-IIS.zip: ملفات الموقع نفسها لتركيبها على IIS.
+            GreekDictionary-HTML.zip: ملف HTML واحد يعمل بدون إنترنت مع صانع اختصار سطح المكتب.
           files: |
             out/FrAndreas-GreekDictionary-v${{ env.VERSION }}.apk
             out/GreekDictionary-IIS.zip
+            out/GreekDictionary-HTML.zip
 
       - name: Keep only the newest APK release
         env:
