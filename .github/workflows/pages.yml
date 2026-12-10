@@ -35,6 +35,22 @@ jobs:
           SRC=$(dirname "$(find /tmp/site -name index.html | head -1)")
           mkdir -p _site && cp -r "$SRC/." _site/
           for f in index.html app.js app.css CREDITS.txt; do [ -f "src/$f" ] && cp "src/$f" _site/ || true; done
+          # app icon (any .png in src/) -> icon-512/192, favicon, apple-touch-icon (also used by the APK)
+          ICON=$(ls src/*.png 2>/dev/null | head -1 || true)
+          if [ -n "$ICON" ]; then
+          pip install --quiet pillow
+          python3 - "$ICON" _site <<'PY'
+          import sys
+          from PIL import Image
+          src, d = sys.argv[1], sys.argv[2] + '/'
+          im = Image.open(src).convert('RGBA')
+          for n, s in (('icon-512.png', 512), ('icon-192.png', 192), ('favicon.png', 64)):
+              im.resize((s, s), Image.LANCZOS).save(d + n)
+          bg = Image.new('RGBA', im.size, (34, 60, 112, 255)); bg.alpha_composite(im)
+          bg.convert('RGB').resize((180, 180), Image.LANCZOS).save(d + 'apple-touch-icon.png')
+          im.save(d + 'favicon.ico', sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+          PY
+          fi
           if [ -f src/lexicon-ar.txt ]; then node src/build.js _site; else echo "lexicon.js from the zip is used as it is"; fi
           grep -o "<h1>[^<]*" _site/index.html
           mkdir -p /tmp/pkg/GreekDictionaryApp && cp -r _site/. /tmp/pkg/GreekDictionaryApp/
@@ -54,15 +70,19 @@ jobs:
           os.makedirs(o, exist_ok=True)
           r=lambda f: open(d+f,encoding='utf-8').read()
           b64=lambda f: base64.b64encode(open(d+f,'rb').read()).decode()
-          im=Image.new('RGBA',(512,512),(18,58,122,255)); dr=ImageDraw.Draw(im)
-          fnt=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',230)
-          dr.text((256,256),'Ωα',font=fnt,fill=(255,215,122,255),anchor='mm')
+          if os.path.exists(d+'icon-512.png'):
+              im=Image.open(d+'icon-512.png').convert('RGBA')
+          else:
+              im=Image.new('RGBA',(512,512),(18,58,122,255)); dr=ImageDraw.Draw(im)
+              fnt=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',230)
+              dr.text((256,256),'Ωα',font=fnt,fill=(255,215,122,255),anchor='mm')
           import io
           def png(sz):
               b=io.BytesIO(); im.resize((sz,sz),Image.LANCZOS).save(b,'PNG'); return 'data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
           css=re.sub(r'url\((fonts/[^)]+)\)',lambda m:'url(data:font/woff2;base64,'+b64(m.group(1))+')',r('app.css'))
           h=r('index.html')
           h=h.replace('<link rel="icon" type="image/x-icon" href="favicon.ico">','<link rel="icon" type="image/png" sizes="64x64" href="'+png(64)+'">\n<link rel="icon" type="image/png" sizes="192x192" href="'+png(192)+'">\n<link rel="apple-touch-icon" href="'+png(192)+'">')
+          h=re.sub(r'(href|src)="((?:icon-\d+|favicon|apple-touch-icon)\.png)"',lambda m:m.group(1)+'="data:image/png;base64,'+b64(m.group(2))+'"',h)
           h=h.replace('<link rel="stylesheet" href="app.css">','<style>'+css+'</style>')
           js=r('app.js'); a="s.src = 'lexicon.js';"
           assert js.count(a)==1
@@ -70,6 +90,7 @@ jobs:
           lex=r('lexicon.js').replace('</script','<\\/script')
           h=h.replace('<script src="words.js"></script>','<script>'+r('words.js').replace('</script','<\\/script')+'</script>')
           h=h.replace('<script src="app.js"></script>','<script type="text/plain" id="lexsrc">'+lex+'</script>\n<script>'+js.replace('</script','<\\/script')+'</script>')
+          assert not re.search(r'(href|src)="(?!data:|https?:|#)',h), 'not embedded'
           assert 'src="words.js"' not in h and 'src="app.js"' not in h and 'url(fonts/' not in h
           open(o+'GreekDictionary.html','w',encoding='utf-8').write(h)
           im.save(o+'GreekDictionary.ico',sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
