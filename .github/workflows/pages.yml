@@ -2,7 +2,8 @@ name: Publish website
 
 # Builds the site from GreekDictionary-IIS.zip plus the files in src/,
 # publishes it at https://greekdictionary.github.io/ and saves the finished zip
-# as the release "site-latest" (used by the Android app build).
+# as the release "site-latest" (used by the Android app build), together with
+# the single-file HTML version (GreekDictionary-HTML.zip) for a desktop shortcut.
 on:
   push:
     branches: [ main ]
@@ -41,13 +42,64 @@ jobs:
           rm -f _site/web.config
           ls -la _site GreekDictionary-IIS-latest.zip
 
+      - name: Build the single-file HTML package (with app icon + desktop shortcut)
+        run: |
+          set -e
+          pip install --quiet pillow
+          mkdir -p /tmp/html/GreekDictionary-HTML
+          python3 - _site /tmp/html/GreekDictionary-HTML <<'PY'
+          import base64, re, os, json, sys
+          from PIL import Image, ImageDraw, ImageFont
+          d, o = sys.argv[1] + '/', sys.argv[2] + '/'
+          os.makedirs(o, exist_ok=True)
+          r=lambda f: open(d+f,encoding='utf-8').read()
+          b64=lambda f: base64.b64encode(open(d+f,'rb').read()).decode()
+          im=Image.new('RGBA',(512,512),(18,58,122,255)); dr=ImageDraw.Draw(im)
+          fnt=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',230)
+          dr.text((256,256),'Ωα',font=fnt,fill=(255,215,122,255),anchor='mm')
+          import io
+          def png(sz):
+              b=io.BytesIO(); im.resize((sz,sz),Image.LANCZOS).save(b,'PNG'); return 'data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
+          css=re.sub(r'url\((fonts/[^)]+)\)',lambda m:'url(data:font/woff2;base64,'+b64(m.group(1))+')',r('app.css'))
+          h=r('index.html')
+          h=h.replace('<link rel="icon" type="image/x-icon" href="favicon.ico">','<link rel="icon" type="image/png" sizes="64x64" href="'+png(64)+'">\n<link rel="icon" type="image/png" sizes="192x192" href="'+png(192)+'">\n<link rel="apple-touch-icon" href="'+png(192)+'">')
+          h=h.replace('<link rel="stylesheet" href="app.css">','<style>'+css+'</style>')
+          js=r('app.js'); a="s.src = 'lexicon.js';"
+          assert js.count(a)==1
+          js=js.replace(a,"s.src = URL.createObjectURL(new Blob([document.getElementById('lexsrc').textContent], { type: 'text/javascript' }));")
+          lex=r('lexicon.js').replace('</script','<\\/script')
+          h=h.replace('<script src="words.js"></script>','<script>'+r('words.js').replace('</script','<\\/script')+'</script>')
+          h=h.replace('<script src="app.js"></script>','<script type="text/plain" id="lexsrc">'+lex+'</script>\n<script>'+js.replace('</script','<\\/script')+'</script>')
+          assert 'src="words.js"' not in h and 'src="app.js"' not in h and 'url(fonts/' not in h
+          open(o+'GreekDictionary.html','w',encoding='utf-8').write(h)
+          im.save(o+'GreekDictionary.ico',sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
+          name='قاموس الأب أندرياس'
+          vbs='\r\n'.join(["' Creates a desktop shortcut with the app icon",
+           'Set sh = CreateObject("WScript.Shell")','Set fso = CreateObject("Scripting.FileSystemObject")',
+           'here = fso.GetParentFolderName(WScript.ScriptFullName)',
+           'Set lnk = sh.CreateShortcut(sh.SpecialFolders("Desktop") & "\\%s.lnk")'%name,
+           'lnk.TargetPath = here & "\\GreekDictionary.html"','lnk.WorkingDirectory = here',
+           'lnk.IconLocation = here & "\\GreekDictionary.ico, 0"','lnk.Description = "%s"'%name,'lnk.Save',
+           'MsgBox "تم إنشاء اختصار «%s» على سطح المكتب.", 64, "%s"'%(name,name),''])
+          open(o+'Create desktop shortcut.vbs','w',encoding='utf-16').write(vbs)
+          open(o+'README.txt','w',encoding='utf-8-sig').write('\r\n'.join([name+' — Greek Dictionary','',
+           '1. فك الضغط وضع مجلد GreekDictionary-HTML في مكان ثابت (مثل المستندات).',
+           '2. اضغط مرتين على "Create desktop shortcut.vbs"',
+           '   فيظهر على سطح المكتب اختصار «%s» بنفس أيقونة التطبيق.'%name,
+           '3. GreekDictionary.html يعمل وحده بدون إنترنت في أي متصفح.','',
+           'على أندرويد: افتح الملف في Chrome ثم "إضافة إلى الشاشة الرئيسية".','']))
+          PY
+          cd /tmp/html && zip -qr GreekDictionary-HTML.zip GreekDictionary-HTML
+          cp GreekDictionary-HTML/GreekDictionary.html "$GITHUB_WORKSPACE/_site/GreekDictionary.html"
+          ls -la /tmp/html /tmp/html/GreekDictionary-HTML
+
       - name: Save the finished zip (release site-latest)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp GreekDictionary-IIS-latest.zip /tmp/GreekDictionary-IIS.zip
           gh release delete site-latest --yes --cleanup-tag || true
-          gh release create site-latest /tmp/GreekDictionary-IIS.zip --title "Latest website files (IIS zip)" --notes "Same files as https://greekdictionary.github.io/ - unzip into an IIS site folder."
+          gh release create site-latest /tmp/GreekDictionary-IIS.zip /tmp/html/GreekDictionary-HTML.zip /tmp/html/GreekDictionary-HTML/GreekDictionary.html --title "Latest website files (IIS zip) + single-file HTML" --notes "GreekDictionary-IIS.zip: same files as https://greekdictionary.github.io/ - unzip into an IIS site folder. GreekDictionary-HTML.zip: one offline HTML file with the app icon and a desktop-shortcut maker. GreekDictionary.html: the HTML file alone (also at https://greekdictionary.github.io/GreekDictionary.html)."
 
       - uses: actions/configure-pages@v5
 
